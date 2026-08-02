@@ -9,6 +9,6 @@ namespace NotesApi.Models
         public string? Title { get; set; }
         public string? Content { get; set; }
         public DateTime createdAt { get; set; }
-        public  bool IsDeleted { get; set; }
+        public bool IsDeleted { get; set; } = false;
     }
 }

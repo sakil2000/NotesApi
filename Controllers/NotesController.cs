@@ -2,12 +2,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NotesApi.Data;
+using NotesApi.DTOs.NotesDTOs;
 using NotesApi.Models;
 
 namespace NotesApi.Controllers
 {
     [ApiController]
-    [Route("api/Notes")]
+    [Route("api/notes")]
     public class NotesController : ControllerBase
     {
         private readonly AppDbContext dbcontext;
@@ -21,8 +22,15 @@ namespace NotesApi.Controllers
         [HttpGet]        
         public IActionResult GetAll()
         {
-            var notes = dbcontext.Notes.Where(n => !n.IsDeleted).ToList();            
-            return Ok(notes);
+            var notesDTO = dbcontext.Notes.Where(n => !n.IsDeleted)
+                .Select(n => new NotesDTO
+                {
+                    Id = n.Id,
+                    Title = n.Title,
+                    createdAt = n.createdAt
+                })
+                .ToList();            
+            return Ok(notesDTO);
         }
 
         //GET /api/notes/5
@@ -35,32 +43,56 @@ namespace NotesApi.Controllers
                 return NotFound("No notes found on that Id");
             }
 
-            return Ok(note);
+            var noteDTO = new NotesDTO
+            {
+                Id = note.Id,
+                Title = note.Title,
+                Content = note.Content,
+                createdAt = note.createdAt
+                
+            };
+
+            return Ok(noteDTO);
         }
 
         //POST /api/notes
         [HttpPost]
-        public IActionResult CreateNote(Note note)
+        public IActionResult CreateNote(CreateNoteDTO noteDto)
         {
+            var note = new Note
+            {
+                createdAt = DateTime.UtcNow,
+                Title = noteDto.Title,
+                Content = noteDto.Content,
+                IsDeleted = false
+
+            };
+           
             dbcontext.Notes.Add(note);
             dbcontext.SaveChanges();
-            return CreatedAtAction(nameof(GetNoteById), new {id = note.Id},note);
+            var result = new NotesDTO
+            {
+                Id = note.Id,
+                Title = note.Title,
+                Content = note.Content,
+                createdAt = note.createdAt
+
+            };
+            return CreatedAtAction(nameof(GetNoteById), new {id = note.Id},result);
         }
 
         //PUT /api/notes/1
         [HttpPut("{id}")]
-        public IActionResult UpdateNote(int id,Note note)
+        public IActionResult UpdateNote(int id,UpdateNoteDTO noteDTO)
         {
-            if (id != note.Id)
-                return BadRequest(); 
-
             
             var existingnote = dbcontext.Notes.FirstOrDefault(n => n.Id == id && !n.IsDeleted);
             if (existingnote == null)
                 return NotFound();
-
-            existingnote.Title = note.Title;
-            existingnote.Content = note.Content;
+            
+            
+             existingnote.Title = noteDTO.Title;
+             existingnote.Content = noteDTO.Content;
             
             dbcontext.SaveChanges();
             return NoContent();
@@ -68,17 +100,37 @@ namespace NotesApi.Controllers
 
         //Patch api/notes/1
         [HttpPatch("{id}")]
-        public IActionResult UpdateNotePatch(int id,JsonPatchDocument< Note> patch)
+        public IActionResult UpdateNotePatch(int id,JsonPatchDocument< PatchNoteDTO> patch)
         {
-            var note = dbcontext.Notes.FirstOrDefault(n => n.Id == id && !n.IsDeleted);
+            if (patch == null)
+                return BadRequest();
+
+            var note = dbcontext.Notes
+                .FirstOrDefault(n => n.Id == id && !n.IsDeleted);
+
             if (note == null)
                 return NotFound();
-            patch.ApplyTo(note,ModelState);
 
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+            // Entity -> DTO
+            var dto = new PatchNoteDTO
+            {
+                Title = note.Title,
+                Content = note.Content
+            };
+
+            // Apply Patch
+            patch.ApplyTo(dto, ModelState);
+
+            // Validate
+            if (!TryValidateModel(dto))
+                return ValidationProblem(ModelState);
+
+            // DTO -> Entity
+            note.Title = dto.Title;
+            note.Content = dto.Content;
 
             dbcontext.SaveChanges();
+
             return NoContent();
         }
 
