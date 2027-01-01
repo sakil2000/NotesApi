@@ -11,5 +11,6 @@ namespace NotesApi.Data
             
         }
         public DbSet<Note> Notes { get; set; }
+        public DbSet<User>Users { get; set; }
     }
 }

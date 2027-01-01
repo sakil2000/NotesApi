@@ -1,12 +1,14 @@
-﻿using Microsoft.AspNetCore.JsonPatch;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NotesApi.Data;
 using NotesApi.DTOs.NotesDTOs;
 using NotesApi.Models;
 
-namespace NotesApi.Controllers
+namespace NotesApi.Controllers.Notes
 {
+    [Authorize]
     [ApiController]
     [Route("api/notes")]
     public class NotesController : ControllerBase
@@ -27,7 +29,7 @@ namespace NotesApi.Controllers
                 {
                     Id = n.Id,
                     Title = n.Title,
-                    createdAt = n.createdAt
+                    createdAt = n.CreatedAt
                 })
                 .ToList();            
             return Ok(notesDTO);
@@ -48,7 +50,7 @@ namespace NotesApi.Controllers
                 Id = note.Id,
                 Title = note.Title,
                 Content = note.Content,
-                createdAt = note.createdAt
+                createdAt = note.CreatedAt
                 
             };
 
@@ -61,7 +63,7 @@ namespace NotesApi.Controllers
         {
             var note = new Note
             {
-                createdAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow,
                 Title = noteDto.Title,
                 Content = noteDto.Content,
                 IsDeleted = false
@@ -75,7 +77,7 @@ namespace NotesApi.Controllers
                 Id = note.Id,
                 Title = note.Title,
                 Content = note.Content,
-                createdAt = note.createdAt
+                createdAt = note.CreatedAt
 
             };
             return CreatedAtAction(nameof(GetNoteById), new {id = note.Id},result);
